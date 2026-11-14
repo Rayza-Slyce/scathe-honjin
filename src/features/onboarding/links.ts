@@ -13,7 +13,11 @@ export const TORN_CUSTOM_KEY_URL =
   '#tab=api?step=addNewKey' +
   '&title=SCATHE-HONJIN' +
   `&user=${userSelections}` +
-  `&faction=${factionSelections}`
+  `&faction=${factionSelections}` +
+  // Torn's custom-key builder uses this separate option for private fields
+  // inside selected endpoints, including hof.battle_stats required by FFScouter.
+  // Selecting hof alone does not include those fields on newly created keys.
+  '&sensitiveData=1'
 
 export const FFSCOUTER_POLICY_URL =
   'https://ffscouter.com/'

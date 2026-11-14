@@ -1,0 +1,25 @@
+.app-recovery {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  color: var(--text);
+  background: var(--bg);
+}
+.app-recovery section {
+  width: min(100%, 480px);
+  padding: 24px;
+  border: 1px solid var(--border-strong);
+  background: var(--panel);
+}
+.app-recovery h1 { font-size: 22px; line-height: 1.25; color: var(--text-strong); }
+.app-recovery p { font-size: 15px; line-height: 1.5; color: var(--text-muted); }
+.app-recovery__actions { display: grid; gap: 12px; margin-top: 20px; }
+.app-recovery button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--field);
+  color: var(--text-strong);
+  font: 700 12px/1.4 var(--sans);
+}

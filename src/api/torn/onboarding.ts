@@ -25,6 +25,7 @@ export const TORN_CUSTOM_KEY_SELECTIONS = {
     'hof',
     'profile',
     'search',
+    'list', // Optional personal Torn Targets synchronisation; not an entry requirement.
   ],
   faction: [
     'wars',

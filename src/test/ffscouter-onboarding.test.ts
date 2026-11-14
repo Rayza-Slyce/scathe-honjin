@@ -32,6 +32,15 @@ function checkKeyResponse(
 }
 
 describe('FFScouter onboarding', () => {
+  it.each([200, 400])('preserves the provider HoF-field error without faking registration or changing key level (HTTP %s)', async status => {
+    const message = 'Missing hof-battle_stats field in Torn API response, are you using the correct API key level? Try a limited key!'
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ error: message }), { status }))
+    await expect(registerFfScouter(TEST_KEY, true, fetchImpl)).rejects.toMatchObject({
+      name: 'FfScouterApiError', message, kind: 'http', httpStatus: status,
+    })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
   it('normalises the observed check-key response', async () => {
     const fetchImpl = vi.fn(
       async () =>

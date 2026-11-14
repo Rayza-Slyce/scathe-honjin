@@ -98,6 +98,7 @@ import type { WarDismissalStore } from '../../storage/war-dismissal'
 import { buildTeamView, EMPTY_TEAM_VIEW, type TeamView } from '../team/live-team'
 import AppShell from './AppShell'
 import type { AppScreen } from './AppShell'
+import { usePersonalTargets } from '../targets/usePersonalTargets'
 
 const DEFAULT_ACTIVE_WAR_REFRESH_MS = 15_000
 const MAX_INDIVIDUAL_RECON_TARGETS = 10
@@ -197,6 +198,7 @@ export default function LiveAppShell({
   sharedActivitySummaryLoader,
   sharedWatchRegistrar,
 }: LiveAppShellProps) {
+  const { view: personalTargets, tick: tickPersonalTargets, refresh: refreshPersonalTargets } = usePersonalTargets(runtime, connection.user.id, now)
   const identityStore = useMemo(
     () =>
       spyIdentityStore ??
@@ -617,6 +619,7 @@ export default function LiveAppShell({
   useEffect(() => {
     const intervalId = window.setInterval(
       () => {
+        tickPersonalTargets()
         setSpyRoom((current) =>
           expireSpyRoomStatus(
             current,
@@ -633,6 +636,7 @@ export default function LiveAppShell({
   }, [
     evidencePolicy.statusMaxAgeSeconds,
     now,
+    tickPersonalTargets,
   ])
 
   useEffect(() => {
@@ -2055,6 +2059,8 @@ export default function LiveAppShell({
 
   return (
     <AppShell
+      personalTargets={personalTargets}
+      onRefreshPersonalTargets={refreshPersonalTargets}
       connection={liveConnection}
       onDisconnect={onDisconnect}
       warBoard={warBoard}

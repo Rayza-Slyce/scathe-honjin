@@ -50,6 +50,8 @@ import {
   type RequestPriority,
 } from './request-coordinator'
 import type { TornUserProfileResponseDto } from '../api/torn/contracts'
+import { requestTornJson } from '../api/torn/client'
+import { collectPersonalTargets, type PersonalTargetsSnapshot } from '../api/torn/personal-targets'
 
 const DEFAULT_ACTIVE_WAR_CACHE_MS = 15_000
 const DEFAULT_PLAYER_PROFILE_CACHE_MS = 30_000
@@ -60,6 +62,7 @@ const DEFAULT_CURRENT_USER_BATTLE_STATS_CACHE_MS = 15_000
 const FFSCOUTER_BUDGET = 'ffscouter'
 
 export interface HonjinRuntime {
+  loadPersonalTargets?(ownerId: number, priority?: RequestPriority): Promise<PersonalTargetsSnapshot>
   loadCurrentWar(
     ownFactionId: FactionId,
   ): Promise<WarState | null>
@@ -224,6 +227,25 @@ export function createHonjinRuntime(
 
   const observedAt = () =>
     Math.floor(now() / 1000)
+  const personalTargetsInFlight = new Map<number, Promise<PersonalTargetsSnapshot>>()
+  const loadPersonalTargets = (ownerId: number, priority: RequestPriority = 'optional'): Promise<PersonalTargetsSnapshot> => {
+    assertPlayerId(ownerId)
+    const existing = personalTargetsInFlight.get(ownerId)
+    if (existing) return existing
+    const startedAt = now()
+    const pending = collectPersonalTargets(offset => coordinator.request({
+      key: `torn:user:${ownerId}:personal-targets:${offset}`,
+      priority,
+      cacheMs: 0,
+    }, () => requestTornJson<unknown>(
+      `user/list?cat=Targets&limit=50&offset=${offset}&sort=ASC&timestamp=${Math.floor(startedAt / 1000)}`,
+      apiKey, fetchImpl,
+    ))).then(ids => ({ ownerId, ids, observedAt: startedAt })).finally(() => {
+      if (personalTargetsInFlight.get(ownerId) === pending) personalTargetsInFlight.delete(ownerId)
+    })
+    personalTargetsInFlight.set(ownerId, pending)
+    return pending
+  }
   const battleIntelCache = new Map<
     string,
     BattleIntelCacheEntry
@@ -751,6 +773,7 @@ export function createHonjinRuntime(
     loadPlayerRecon,
     loadBattleIntel,
     loadCurrentUserBattleStats,
+    loadPersonalTargets,
 
     clearCache(): void {
       coordinator.clearCache()

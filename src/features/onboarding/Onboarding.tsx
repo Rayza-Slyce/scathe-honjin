@@ -430,7 +430,7 @@ export default function Onboarding() {
             <p className="helper">
               Torn will show the requested
               selections before you use the
-              generated key.
+              generated key. Keep Include sensitive data enabled so FFScouter receives the HoF battle-stats field. The optional user → list selection enables personal Torn Targets stars; it is not required to connect.
             </p>
 
             <form

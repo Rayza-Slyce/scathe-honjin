@@ -8,6 +8,8 @@ import readme from '../../../README.md?raw'
 interface ReadmeDialogProps {
   open: boolean
   onClose: () => void
+  connectedUsername?: string
+  onDisconnect?: () => void
 }
 
 function renderInline(
@@ -139,6 +141,8 @@ function renderReadme(): ReactNode[] {
 export default function ReadmeDialog({
   open,
   onClose,
+  connectedUsername,
+  onDisconnect,
 }: ReadmeDialogProps) {
   useEffect(() => {
     if (!open) {
@@ -199,6 +203,12 @@ export default function ReadmeDialog({
         </header>
 
         <div className="readme-content">
+          {onDisconnect && <section className="readme-connection" aria-labelledby="readme-connection-title">
+            <h3 id="readme-connection-title">CONNECTION</h3>
+            {connectedUsername && <strong className="readme-connection__username">{connectedUsername}</strong>}
+            <p>Removes your Torn API key from this browser and returns you to the connection screen. Your saved HONJIN preferences and reconnaissance remain intact.</p>
+            <button type="button" className="secondary-button" onClick={onDisconnect}>DISCONNECT / FORGET KEY</button>
+          </section>}
           {renderReadme()}
         </div>
 

@@ -17,6 +17,10 @@ export function startUsageDiagnostics(
   fetcher: typeof fetch = fetch,
 ): () => void {
   if (!Number.isSafeInteger(playerId) || playerId <= 0) return () => {}
+  // LAN HTTP origins and some privacy-restricted browsers lack this secure-
+  // context API. Diagnostics are optional: never invent a weaker ID fallback
+  // or let their initial sample prevent entry into the operational app.
+  if (globalThis.isSecureContext === false || typeof globalThis.crypto?.randomUUID !== 'function') return () => {}
   const key = `honjin:usage:v1:${playerId}`
   let memory: Session | null = null
   let stopped = false
@@ -69,8 +73,10 @@ export function startUsageDiagnostics(
       } catch { /* Diagnostics must never block HONJIN. */ }
     }
     // Web Locks serializes localStorage updates across same-origin tabs.
-    if (navigator.locks) void navigator.locks.request(key, work).catch(() => {})
-    else work()
+    try {
+      if (navigator.locks) void navigator.locks.request(key, work).catch(() => {})
+      else work()
+    } catch { /* Optional diagnostics must also tolerate synchronous capability failures. */ }
   }
 
   const tick = (flush = false) => {

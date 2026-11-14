@@ -47,6 +47,9 @@ import ReadmeDialog from '../onboarding/ReadmeDialog'
 import IntelDrawer from './IntelDrawer'
 import NavigationIcon from './NavigationIcon'
 import PageHeading from './PageHeading'
+import PersonalTargetButton from '../targets/PersonalTargetButton'
+import PersonalTargetsNotice from '../targets/PersonalTargetsNotice'
+import type { PersonalTargetsView } from '../targets/usePersonalTargets'
 import './shell.css'
 import './steel.css'
 
@@ -88,6 +91,8 @@ type TravelFilter =
 
 
 interface AppShellProps {
+  personalTargets?: PersonalTargetsView
+  onRefreshPersonalTargets?: () => void
   connection: HonjinConnection
   onDisconnect: () => void
   warBoard?: WarBoardView
@@ -117,6 +122,7 @@ interface AppShellProps {
 }
 
 interface TargetCardProps {
+  personalTargets?: PersonalTargetsView
   name: string
   id: number
   level?: number | null
@@ -531,6 +537,7 @@ function formatStrengthFit(
 }
 
 function TargetCard({
+  personalTargets,
   name,
   id,
   level,
@@ -580,6 +587,8 @@ function TargetCard({
               REMOVE
             </button>
           )}
+
+          <PersonalTargetButton id={id} name={name} view={personalTargets} />
 
           <button
             type="button"
@@ -667,6 +676,8 @@ function TargetCard({
 }
 
 export default function AppShell({
+  personalTargets,
+  onRefreshPersonalTargets,
   connection,
   onDisconnect,
   warBoard,
@@ -940,6 +951,7 @@ export default function AppShell({
       return (
         <>
           <PageHeading title="WAR" kicker="RANKED WAR" status={<span className="stale-pill">LOADING</span>} />
+          <PersonalTargetsNotice view={personalTargets} onRefresh={onRefreshPersonalTargets} onConnectUpdatedKey={onDisconnect} />
 
           <section className="panel live-state-panel">
             <strong>Loading live war state…</strong>
@@ -955,6 +967,7 @@ export default function AppShell({
       return (
         <>
           <PageHeading title="WAR" kicker="RANKED WAR" status={<span className="stale-pill">UNAVAILABLE</span>} />
+          <PersonalTargetsNotice view={personalTargets} onRefresh={onRefreshPersonalTargets} onConnectUpdatedKey={onDisconnect} />
 
           <section className="panel live-state-panel">
             <strong>Live war data unavailable</strong>
@@ -974,6 +987,7 @@ export default function AppShell({
       return (
         <>
           <PageHeading title="WAR" kicker="RANKED WAR" status={<span className="stale-pill">NO WAR</span>} />
+          <PersonalTargetsNotice view={personalTargets} onRefresh={onRefreshPersonalTargets} onConnectUpdatedKey={onDisconnect} />
 
           <section className="panel live-state-panel">
             <strong>No active Ranked War</strong>
@@ -1066,6 +1080,7 @@ export default function AppShell({
         <PageHeading title="WAR" kicker={warStatusKicker}
           context={`${ownName} / ${enemyName}`}
           status={<span className={warStatusLabel === 'LIVE' ? 'live-pill' : 'stale-pill'}>{warStatusLabel}</span>} />
+        <PersonalTargetsNotice view={personalTargets} onRefresh={onRefreshPersonalTargets} onConnectUpdatedKey={onDisconnect} />
 
         {scheduledWar && (
           <section className="panel scheduled-war-strip">
@@ -1189,7 +1204,7 @@ export default function AppShell({
               <div className="card-stack card-stack--compact">
                 {topTargets.map(
                   (target) => (
-                    <TargetCard
+                    <TargetCard personalTargets={personalTargets}
                       key={target.id}
                       {...target}
                       onIntel={() =>
@@ -1478,7 +1493,7 @@ export default function AppShell({
                 0 ? (
                   sortedIndividualTargets.map(
                     (target) => (
-                      <TargetCard
+                      <TargetCard personalTargets={personalTargets}
                         key={target.id}
                         {...target}
                         onIntel={() =>
@@ -1508,7 +1523,7 @@ export default function AppShell({
               ) : (
                 individualRecon.map(
                   (target) => (
-                    <TargetCard
+                    <TargetCard personalTargets={personalTargets}
                       key={target.id}
                       {...target}
                       onIntel={() =>
@@ -1714,7 +1729,7 @@ export default function AppShell({
                   <div className="card-stack">
                     {sortedFactionTargets.map(
                       (target) => (
-                        <TargetCard
+                        <TargetCard personalTargets={personalTargets}
                           key={target.id}
                           {...target}
                           onIntel={() =>
@@ -1757,7 +1772,7 @@ export default function AppShell({
                 </section>
 
                 <div className="card-stack">
-                  <TargetCard
+                  <TargetCard personalTargets={personalTargets}
                     name="BlackMamba"
                     id={610201}
                     battleStats="5.23k"
@@ -1851,6 +1866,7 @@ export default function AppShell({
               ← TOP TARGETS
             </button>
           ) : null} />
+        <PersonalTargetsNotice view={personalTargets} onRefresh={onRefreshPersonalTargets} onConnectUpdatedKey={onDisconnect} />
 
         <div className="segmented">
           <button
@@ -2000,7 +2016,7 @@ export default function AppShell({
               <div className="card-stack card-stack--compact">
                 {visibleTargets.map(
                   (target) => (
-                    <TargetCard
+                    <TargetCard personalTargets={personalTargets}
                       key={target.id}
                       {...target}
                       onIntel={() =>
@@ -2702,6 +2718,8 @@ export default function AppShell({
       </nav>
 
       <ReadmeDialog
+        connectedUsername={connection.user.name}
+        onDisconnect={onDisconnect}
         open={readmeOpen}
         onClose={() => setReadmeOpen(false)}
       />

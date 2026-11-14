@@ -167,12 +167,13 @@ describe('Onboarding', () => {
 
   it('requests exactly the HONJIN key selections in the Torn creation link', () => {
     expect(TORN_CUSTOM_KEY_URL).toContain(
-      'user=basic,battlestats,property,attacks,hof,profile,search',
+      'user=basic,battlestats,property,attacks,hof,profile,search,list',
     )
 
     expect(TORN_CUSTOM_KEY_URL).toContain(
       'faction=wars,chain,members,search',
     )
+    expect(TORN_CUSTOM_KEY_URL).toContain('&sensitiveData=1')
   })
 
   it('connects and displays player and faction names', async () => {

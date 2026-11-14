@@ -29,6 +29,34 @@ afterEach(async () => {
 })
 
 describe('private usage diagnostics', () => {
+  it('silently disables diagnostics on insecure origins without an ID fallback', () => {
+    vi.stubGlobal('isSecureContext', false)
+    const uuid = vi.spyOn(crypto, 'randomUUID')
+    const stop = startUsageDiagnostics(123, fetcher)
+    expect(() => { vi.advanceTimersByTime(60_000); stop() }).not.toThrow()
+    expect(uuid).not.toHaveBeenCalled()
+    expect(fetcher).not.toHaveBeenCalled()
+    expect(localStorage.length).toBe(0)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('silently disables diagnostics if randomUUID is unavailable', () => {
+    vi.stubGlobal('crypto', {})
+    const stop = startUsageDiagnostics(123, fetcher)
+    expect(() => { vi.advanceTimersByTime(60_000); stop() }).not.toThrow()
+    expect(fetcher).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('contains synchronous UUID or Web Locks failures, including cleanup', () => {
+    vi.spyOn(crypto, 'randomUUID').mockImplementation(() => { throw new Error('Restricted capability') })
+    const stop = startUsageDiagnostics(123, fetcher)
+    expect(() => { vi.advanceTimersByTime(60_000); stop() }).not.toThrow()
+    expect(fetcher).not.toHaveBeenCalled()
+    vi.stubGlobal('navigator', { locks: { request() { throw new Error('Restricted capability') } } })
+    expect(() => startUsageDiagnostics(123, fetcher)()).not.toThrow()
+  })
+
   it('sends only the allowlisted diagnostic fields once per visible minute', () => {
     stops.push(startUsageDiagnostics(123, fetcher))
     expect(messages()).toEqual([{ playerId: 123, sessionId: expect.any(String), sequence: 1, visibleMs: 0 }])

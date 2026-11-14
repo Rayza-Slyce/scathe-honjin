@@ -305,6 +305,17 @@
   border-top: 1px solid var(--border);
 }
 
+.readme-connection {
+  margin-bottom: 18px;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--field);
+}
+.readme-connection h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; }
+.readme-connection__username { display: block; overflow-wrap: anywhere; margin-bottom: 8px; }
+.readme-connection p { font-size: 13px; line-height: 1.5; margin: 0 0 10px; }
+.readme-connection button { min-height: 44px; width: 100%; white-space: normal; }
+
 @media (max-width: 520px) {
   .readme-overlay {
     padding: 8px;
