@@ -1,6 +1,7 @@
 import {
   assessBattleIntel,
 } from '../../intel/battle-intel'
+import { normalisePlayerPresence } from '../../intel/presence'
 import {
   deriveAvailability,
 } from '../../intel/availability'
@@ -150,14 +151,6 @@ function compareIdentity(
   }
 
   return left.id - right.id
-}
-
-function presenceFor(status: string | null): SpyTargetView['presence'] {
-  const value = status?.toLowerCase()
-  if (value === 'online') return 'online'
-  if (value === 'idle') return 'idle'
-  if (value === 'offline') return 'offline'
-  return 'unknown'
 }
 
 function compareNullableNumber(
@@ -701,7 +694,7 @@ function buildTarget(
     status: formatStatus(player, now),
     statusStale: false,
     state: player.status.state,
-    presence: presenceFor(player.status.lastAction.status),
+    presence: normalisePlayerPresence(player.status.lastAction.status),
     statusDescription: player.status.description,
     statusDetails: player.status.details,
     travelDescription: player.status.description,

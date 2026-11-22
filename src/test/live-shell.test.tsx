@@ -633,6 +633,10 @@ describe('live HONJIN shell', () => {
     expect(await screen.findByRole('button', { name: 'Player details for Rayza' })).toBeInTheDocument()
     expect(screen.getByText('Okay · Co-leader')).toBeInTheDocument()
     expect(screen.getByText('1 minute ago')).toBeInTheDocument()
+    await screen.findByText('EST. BS 43.74k')
+    const teammateCard = screen.getByRole('button', { name: 'Player details for Rayza' }).parentElement!
+    expect(within(teammateCard).getByRole('img', { name: 'Online' })).toBeInTheDocument()
+    expect(runtime.loadBattleIntel).toHaveBeenCalledWith(101, [101], 'explicit')
     expect(screen.getByText('1,200 SCORE · 20 CHAIN')).toBeInTheDocument()
     expect(runtime.loadFactionRoster).toHaveBeenCalledWith(501, 'explicit')
     expect(runtime.loadTravelPropertyEvidence).not.toHaveBeenCalled()

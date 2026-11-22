@@ -5,6 +5,7 @@ import type {
   Player,
 } from '../../types'
 import { formatHospitalTimeRemaining } from '../hospital/live-hospital'
+import { normalisePlayerPresence } from '../../intel/presence'
 
 export type TeamViewPhase = 'idle' | 'loading' | 'ready' | 'error'
 export type TeamFilter =
@@ -44,16 +45,6 @@ export const EMPTY_TEAM_VIEW: TeamView = {
   message: null,
   members: [],
   observedAt: null,
-}
-
-function presenceFor(
-  status: string | null,
-): TeamMemberView['presence'] {
-  const value = status?.toLowerCase()
-  if (value === 'online') return 'online'
-  if (value === 'idle') return 'idle'
-  if (value === 'offline') return 'offline'
-  return 'unknown'
 }
 
 function stateLabel(
@@ -99,16 +90,19 @@ export function buildTeamView(
     observedAt: roster.observedAt,
     members: roster.members.map((player) => {
       const intel = intelByPlayerId.get(player.id)
+      const estimate = intel?.estimatedBattleStats
+      const reliableEstimate = intel?.source === 'ffscouter-public-bss' &&
+        typeof estimate === 'number' && Number.isFinite(estimate) && estimate > 0 ? estimate : null
 
       return {
         player,
-        presence: presenceFor(player.status.lastAction.status),
+        presence: normalisePlayerPresence(player.status.lastAction.status),
         stateLabel: stateLabel(player, now),
         lastActionLabel:
           player.status.lastAction.relative ||
           player.status.lastAction.status ||
           'Last action unknown',
-        battleStatsValue: intel?.estimatedBattleStats ?? null,
+        battleStatsValue: reliableEstimate,
         battleStatsUpdatedAt: intel?.updatedAt ?? null,
         travelTiming: travelTimingByPlayerId.get(player.id) ?? null,
       }

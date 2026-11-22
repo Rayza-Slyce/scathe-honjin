@@ -20,6 +20,19 @@ function member(state: PlayerState, overrides: Record<string, unknown> = {}) {
 function roster(...members: ReturnType<typeof member>[]): FactionRosterSnapshot { return { factionId: 501, observedAt: now, members } }
 
 describe('live Team view', () => {
+  it.each([null, NaN, Infinity, -1, 0])('does not expose an unreliable estimate %s', value => {
+    const view = buildTeamView(roster(member('okay')), now, { callerPlayerId: 101, observedAt: now,
+      intel: [{ playerId: 101, estimatedBattleStats: value, publicBss: 10, fairFight: 1, updatedAt: now, source: 'ffscouter-public-bss' }] })
+    expect(view.members[0].battleStatsValue).toBeNull()
+  })
+
+  it('uses only the existing public BSS numeric estimate, never raw BSS or an unavailable source', () => {
+    const intel = { callerPlayerId: 101, observedAt: now,
+      intel: [{ playerId: 101, estimatedBattleStats: 43210, publicBss: 123, fairFight: 1, updatedAt: now, source: 'ffscouter-public-bss' as const }] }
+    expect(buildTeamView(roster(member('okay')), now, intel).members[0].battleStatsValue).toBe(43210)
+    expect(buildTeamView(roster(member('okay')), now, { ...intel, intel: [{ ...intel.intel[0], source: 'unavailable' }] }).members[0].battleStatsValue).toBeNull()
+  })
+
   it('keeps roster identity, role and last-action evidence', () => {
     const view = buildTeamView(roster(member('okay')), now)
     expect(view.members[0]?.player.name).toBe('Rayza')

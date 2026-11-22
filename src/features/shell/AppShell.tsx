@@ -47,6 +47,7 @@ import ReadmeDialog from '../onboarding/ReadmeDialog'
 import IntelDrawer from './IntelDrawer'
 import NavigationIcon from './NavigationIcon'
 import PageHeading from './PageHeading'
+import PlayerName from './PlayerName'
 import PersonalTargetButton from '../targets/PersonalTargetButton'
 import PersonalTargetsNotice from '../targets/PersonalTargetsNotice'
 import type { PersonalTargetsView } from '../targets/usePersonalTargets'
@@ -139,6 +140,9 @@ interface TargetCardProps {
   status: string
   statusStale?: boolean
   presence?: 'online' | 'idle' | 'offline' | 'unknown'
+  statusObservedAt?: number
+  presenceNow?: number | null
+  presenceStale?: boolean
   health?: string
   recommendation?:
     | 'GOOD FIT'
@@ -405,6 +409,12 @@ const travelReasoning:
     ],
   }
 
+function formatEstimatedBattleStats(value: number | null): string {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 2 }).format(value).toLowerCase()
+    : '—'
+}
+
 function formatBattleStats(
   value: number,
 ): string {
@@ -547,6 +557,9 @@ function TargetCard({
   status,
   statusStale = false,
   presence,
+  statusObservedAt,
+  presenceNow,
+  presenceStale,
   health,
   recommendation,
   attackable = true,
@@ -570,8 +583,7 @@ function TargetCard({
           aria-label={`Player details for ${name}`}
         >
           <strong className="target-card__player-name">
-            {presence ? <span className={`presence presence--${presence}`} aria-hidden="true" /> : null}
-            {name}
+            <PlayerName name={name} presence={presence} observedAt={statusObservedAt} now={presenceNow} stale={statusStale || presenceStale} />
           </strong>
           {level !== undefined && level !== null ? <span>LVL {level}</span> : null}
         </button>
@@ -1204,9 +1216,10 @@ export default function AppShell({
               <div className="card-stack card-stack--compact">
                 {topTargets.map(
                   (target) => (
-                    <TargetCard personalTargets={personalTargets}
+                    <TargetCard presenceNow={liveNow} personalTargets={personalTargets}
                       key={target.id}
                       {...target}
+                      presenceStale={warBoard?.stale}
                       onIntel={() =>
                         openIntel(
                           target.name,
@@ -1493,7 +1506,7 @@ export default function AppShell({
                 0 ? (
                   sortedIndividualTargets.map(
                     (target) => (
-                      <TargetCard personalTargets={personalTargets}
+                      <TargetCard presenceNow={liveNow} personalTargets={personalTargets}
                         key={target.id}
                         {...target}
                         onIntel={() =>
@@ -1523,7 +1536,7 @@ export default function AppShell({
               ) : (
                 individualRecon.map(
                   (target) => (
-                    <TargetCard personalTargets={personalTargets}
+                    <TargetCard presenceNow={liveNow} personalTargets={personalTargets}
                       key={target.id}
                       {...target}
                       onIntel={() =>
@@ -1729,7 +1742,7 @@ export default function AppShell({
                   <div className="card-stack">
                     {sortedFactionTargets.map(
                       (target) => (
-                        <TargetCard personalTargets={personalTargets}
+                        <TargetCard presenceNow={liveNow} personalTargets={personalTargets}
                           key={target.id}
                           {...target}
                           onIntel={() =>
@@ -1772,7 +1785,7 @@ export default function AppShell({
                 </section>
 
                 <div className="card-stack">
-                  <TargetCard personalTargets={personalTargets}
+                  <TargetCard presenceNow={liveNow} personalTargets={personalTargets}
                     name="BlackMamba"
                     id={610201}
                     battleStats="5.23k"
@@ -2016,9 +2029,10 @@ export default function AppShell({
               <div className="card-stack card-stack--compact">
                 {visibleTargets.map(
                   (target) => (
-                    <TargetCard personalTargets={personalTargets}
+                    <TargetCard presenceNow={liveNow} personalTargets={personalTargets}
                       key={target.id}
                       {...target}
+                      presenceStale={warBoard?.stale}
                       onIntel={() =>
                         openIntel(
                           target.name,
@@ -2167,7 +2181,7 @@ export default function AppShell({
                         })}
                         aria-label={`Player details for ${target.name}`}
                       >
-                        <strong>{target.name}</strong>
+                        <strong><PlayerName name={target.name} presence={target.presence} observedAt={target.statusObservedAt} now={liveNow} stale={target.statusStale} /></strong>
                         <span>
                           {target.level !== null
                             ? `LVL ${target.level}`
@@ -2331,9 +2345,7 @@ export default function AppShell({
                 key={target.id}
               >
                 <div>
-                  <strong>
-                    {target.name}
-                  </strong>
+                  <strong><PlayerName name={target.name} /></strong>
                 </div>
 
                 <strong
@@ -2420,7 +2432,7 @@ export default function AppShell({
                   })}
                   aria-label={`Player details for ${traveller.name}`}
                 >
-                  <strong>{traveller.name}</strong>
+                  <strong><PlayerName name={traveller.name} presence={traveller.presence} observedAt={traveller.statusObservedAt} now={liveNow} stale={traveller.presenceStale} /></strong>
                   <span>
                     {travelStatusLabel(traveller)}
                   </span>
@@ -2545,7 +2557,6 @@ export default function AppShell({
           {teamView?.phase === 'ready' && teamView.members.length > 0 && filterTeamMembers(teamView.members, teamFilter).length === 0 ? <p className="team-message">No members match this filter.</p> : null}
           {filterTeamMembers(teamView?.members ?? [], teamFilter).map((member) => (
             <div key={member.player.id}>
-              <span className={`presence presence--${member.presence}`} />
               <button
                 type="button"
                 className="team-member-copy player-detail-trigger"
@@ -2564,10 +2575,13 @@ export default function AppShell({
                 })}
                 aria-label={`Player details for ${member.player.name}`}
               >
-                <strong className="team-member-name">{member.player.name}<span className="team-member-level">LVL {member.player.level ?? '—'}</span></strong>
+                <strong className="team-member-name"><PlayerName name={member.player.name} presence={member.presence} observedAt={teamView?.observedAt} now={liveNow} stale={teamView?.stale} /><span className="team-member-level">LVL {member.player.level ?? '—'}</span></strong>
                 <small>{member.stateLabel}{member.player.factionPosition ? ` · ${member.player.factionPosition}` : ''}</small>
               </button>
-              <small className="team-last-action">{member.lastActionLabel}</small>
+              <div className="team-member-meta">
+                <small className="team-battle-stats">EST. BS {formatEstimatedBattleStats(member.battleStatsValue)}</small>
+                <small className="team-last-action">{member.lastActionLabel}</small>
+              </div>
             </div>
           ))}
         </div>

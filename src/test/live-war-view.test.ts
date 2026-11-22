@@ -126,6 +126,7 @@ describe('live WAR view model', () => {
     )
 
     expect(view.phase).toBe('ready')
+    expect(view.targets.map(target => target.presence)).toEqual(['online', 'unknown'])
     expect(view.targets[0]).toMatchObject({
       id: 9001,
       level: 50,

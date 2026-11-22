@@ -1,4 +1,5 @@
 import type { Confidence, EpochSeconds, PlaneImageType, PlayerState } from '../../types'
+import type { PlayerPresence } from '../../intel/presence'
 import type { SpyTargetView } from '../targets/live-spy'
 import type { WarBoardView, WarTargetSuitabilityLabel, WarTargetView } from '../war/live-view'
 import { inferTravelMethod, parseForeignHospitalDestination, parseTravelRoute, type PropertyTravelEvidence, type TravelMethodInference } from './inference'
@@ -6,6 +7,8 @@ import { inferTravelMethod, parseForeignHospitalDestination, parseTravelRoute, t
 export type TravelSource = 'war' | 'spy-individual' | 'spy-faction'
 
 export interface TravelTargetView {
+  presence?: PlayerPresence
+  presenceStale?: boolean
   id: number
   name: string
   level: number | null
@@ -121,6 +124,8 @@ export function buildTravelView(input: {
     return [{
       id: freshest.target.id,
       name: freshest.target.name,
+      presence: freshest.target.presence,
+      presenceStale: freshest.source === 'war' ? input.war.stale : Boolean((freshest.target as SpyTargetView).statusStale),
       level: freshest.target.level,
       battleStats: freshest.target.battleStats,
       battleStatsValue: freshest.target.battleStatsValue,

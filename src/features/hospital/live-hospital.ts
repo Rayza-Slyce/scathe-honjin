@@ -1,4 +1,5 @@
 import type { EpochSeconds } from '../../types'
+import type { PlayerPresence } from '../../intel/presence'
 import type {
   SpyRoomView,
   SpyTargetView,
@@ -22,6 +23,7 @@ export type HospitalTimeFilter =
   | 'over-3h'
 
 export interface HospitalTargetView {
+  presence?: PlayerPresence
   id: number
   name: string
   level: number | null
@@ -46,6 +48,7 @@ export interface HospitalView {
 }
 
 interface CandidateEvidence {
+  presence?: PlayerPresence
   id: number
   name: string
   level: number | null
@@ -89,6 +92,7 @@ function fromWarTarget(
   return {
     id: target.id,
     name: target.name,
+    presence: target.presence,
     level: target.level,
     battleStats: target.battleStats,
     fairFight: target.fairFight,
@@ -120,6 +124,7 @@ function fromSpyTarget(
   return {
     id: target.id,
     name: target.name,
+    presence: target.presence,
     level: target.level,
     battleStats: target.battleStats,
     fairFight: target.fairFight,
@@ -262,6 +267,7 @@ export function buildHospitalView(
     targets.push({
       id: freshest.id,
       name: freshest.name,
+      presence: freshest.presence,
       level: freshest.level,
       battleStats: freshest.battleStats,
       fairFight: freshest.fairFight,

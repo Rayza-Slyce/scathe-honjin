@@ -150,6 +150,15 @@ function spyRoom(
 }
 
 describe('live Hospital view', () => {
+  it('carries explicit presence from the freshest source independently of hospital state', () => {
+    const view = buildHospitalView(
+      warBoard([warTarget({ id: 1, name: 'Opponent', presence: 'online', statusObservedAt: now - 5 })]),
+      spyRoom([spyTarget({ id: 1, name: 'Opponent', presence: 'idle', statusStale: true })]),
+      new Set(),
+    )
+    expect(view.targets[0]).toMatchObject({ presence: 'idle', statusStale: true, releaseAt: now + 600 })
+  })
+
   it('deduplicates WAR and Spy Room evidence and keeps war provenance', () => {
     const view = buildHospitalView(
       warBoard([

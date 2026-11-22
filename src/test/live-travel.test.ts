@@ -59,11 +59,11 @@ describe('live Travel aggregation', () => {
   it('deduplicates a player and retains internal provenance', () => {
     const view = buildTravelView({
       war: warBoard([target(1, { statusObservedAt: now - 10 })]),
-      individualTargets: [spyTarget(1, { statusObservedAt: now, level: 55 })],
+      individualTargets: [spyTarget(1, { statusObservedAt: now, level: 55, presence: 'idle', statusStale: true })],
       factionTargets: [spyTarget(1, { statusObservedAt: now - 5 })], includeNonWar: true,
     })
     expect(view.targets).toHaveLength(1)
-    expect(view.targets[0]).toMatchObject({ id: 1, level: 55, isWarTarget: true, sourceLabel: 'WAR TARGET' })
+    expect(view.targets[0]).toMatchObject({ id: 1, level: 55, isWarTarget: true, sourceLabel: 'WAR TARGET', presence: 'idle', presenceStale: true })
     expect(view.targets[0].sources).toEqual(['war', 'spy-individual', 'spy-faction'])
   })
 

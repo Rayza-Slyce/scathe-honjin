@@ -11,6 +11,7 @@ import type {
   WarBoardSnapshot,
   WarState,
 } from '../../types'
+import { normalisePlayerPresence, type PlayerPresence } from '../../intel/presence'
 import type {
   IntelFreshness,
   StrengthFit,
@@ -45,6 +46,7 @@ export type WarRecommendationLabel =
   | 'LOWER-STRENGTH OPTION'
 
 export interface WarTargetView {
+  presence?: PlayerPresence
   id: number
   name: string
   level: number | null
@@ -447,6 +449,7 @@ export function buildWarBoardView(
     (target): WarTargetView => ({
       id: target.player.id,
       name: target.player.name,
+      presence: normalisePlayerPresence(target.player.status.lastAction.status),
       level: target.player.level,
       battleStats: formatCompactNumber(
         target.intel.estimatedBattleStats,
