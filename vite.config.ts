@@ -7,6 +7,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        navigateFallbackDenylist: [/^\/api\//],
+        runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.startsWith('/api/leadership/'), handler: 'NetworkOnly' }],
+      },
       includeAssets: ['assets/forged/*.svg', 'assets/scathe-banner.jpg'],
       manifest: {
         name: 'SCATHE HONJIN',

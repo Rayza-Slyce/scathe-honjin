@@ -112,6 +112,7 @@ const DEFAULT_LIVE_WAR_EVIDENCE_POLICY:
   }
 
 interface LiveAppShellProps {
+  leadershipKey?: () => string
   connection: HonjinConnection
   runtime: HonjinRuntime
   onDisconnect: () => void
@@ -181,6 +182,7 @@ function uniquePlayerIds(
 }
 
 export default function LiveAppShell({
+  leadershipKey,
   connection,
   runtime,
   onDisconnect,
@@ -2038,6 +2040,7 @@ export default function LiveAppShell({
 
   return (
     <AppShell
+      leadershipKey={leadershipKey}
       personalTargets={personalTargets}
       onRefreshPersonalTargets={refreshPersonalTargets}
       connection={liveConnection}

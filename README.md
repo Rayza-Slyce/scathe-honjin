@@ -264,3 +264,11 @@ If something looks wrong, especially during a war, report what you saw and rough
 **Built for SCATHE.**
 
 HONJIN gives us the intel to pick our targets wisely and leave the streets of Torn stained with their blood.
+
+## Private leadership war analytics
+
+Approved SCATHE leaders see a shield **LEADERSHIP** button near the top of **WAR**, after server verification. It opens collected live or historical war performance, searchable member cards and final reconciled leaderboard downloads. Live figures remain provisional; missing coverage or official reconciliation prevents a final report. Defensive defeats include confirmed anonymous war attacks; deliberate same-faction protection stays separate. Presence observations do not prove that an attack was avoidable.
+
+For this restricted feature only, an approved leader's existing member key is sent once over HTTPS to HONJIN's private identity-verification service. The service verifies ownership directly with Torn, discards the key and issues a short-lived secure session. It never stores member keys. Ordinary members' keys are not submitted to that service. Every private read and final report requires an unexpired, non-revoked session and the current server allowlist. Disconnect revokes the session. Private analytics are not cached by HONJIN's PWA and are never returned through the public Recon API.
+
+The collection credential is a separate backend secret. Leaders do not need faction API access for viewing. The approved PDF is a single landscape A4 format, generated on demand from a fresh authorised final report; it has no public download URL. The renderer and its public fonts contain no private war dataset.

@@ -357,6 +357,7 @@ export default function Onboarding() {
   ) {
     return (
       <LiveAppShell
+        leadershipKey={session.initialKey}
         connection={connection}
         runtime={runtime}
         onDisconnect={handleDisconnect}

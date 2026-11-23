@@ -51,6 +51,8 @@ import PlayerName from './PlayerName'
 import PersonalTargetButton from '../targets/PersonalTargetButton'
 import PersonalTargetsNotice from '../targets/PersonalTargetsNotice'
 import type { PersonalTargetsView } from '../targets/usePersonalTargets'
+import Leadership from '../leadership/Leadership'
+import {useLeadership} from '../leadership/useLeadership'
 import './shell.css'
 import './steel.css'
 
@@ -92,6 +94,7 @@ type TravelFilter =
 
 
 interface AppShellProps {
+  leadershipKey?: () => string
   personalTargets?: PersonalTargetsView
   onRefreshPersonalTargets?: () => void
   connection: HonjinConnection
@@ -688,6 +691,7 @@ function TargetCard({
 }
 
 export default function AppShell({
+  leadershipKey,
   personalTargets,
   onRefreshPersonalTargets,
   connection,
@@ -717,6 +721,8 @@ export default function AppShell({
 }: AppShellProps) {
   const [screen, setScreen] =
     useState<AppScreen>('war')
+  const leadership = useLeadership(connection.user.id, leadershipKey)
+  const [leadershipOpen, setLeadershipOpen] = useState(false)
 
   const [targetsMode, setTargetsMode] =
     useState<TargetsMode>('war-targets')
@@ -2682,8 +2688,13 @@ export default function AppShell({
       </header>
 
       <main className="app-content">
-        {screen === 'war' &&
-          renderWar()}
+        {screen === 'war' && <>
+          {!leadershipOpen && leadership.verified && <div className="leadership-entry"><button type="button" onClick={() => setLeadershipOpen(true)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/></svg>LEADERSHIP
+          </button></div>}
+          {leadershipOpen && leadership.verified ? <Leadership onBack={() => setLeadershipOpen(false)} onDenied={leadership.deny}/> : renderWar()}
+          {leadershipOpen && !leadership.verified && leadership.message && <p role="status">{leadership.message}</p>}
+        </>}
 
         {screen === 'targets' &&
           renderTargets()}
@@ -2733,7 +2744,7 @@ export default function AppShell({
 
       <ReadmeDialog
         connectedUsername={connection.user.name}
-        onDisconnect={onDisconnect}
+        onDisconnect={() => { leadership.logout(); onDisconnect() }}
         open={readmeOpen}
         onClose={() => setReadmeOpen(false)}
       />
