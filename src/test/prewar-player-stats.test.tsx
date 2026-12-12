@@ -1,0 +1,18 @@
+import{describe,it,expect,afterEach}from'vitest'
+import{render,screen,fireEvent,cleanup}from'@testing-library/react'
+import Experience from'../features/leadership/prewar/Experience'
+import Activity from'../features/leadership/prewar/Activity'
+import{topWarContributors}from'../features/leadership/prewar/presentation'
+import{PERSONAL_FIELDS,type PrewarSnapshot}from'../features/leadership/prewar/contract'
+afterEach(cleanup)
+describe('five current contributors',()=>{
+ it('selects five by contribution with all deterministic tie breakers, excluding former players',()=>{const members=Array.from({length:7},(_,i)=>({id:i+1,currentMember:true,score:100,attacks:10,warsScored:4,top5Wars:1}));members[0].currentMember=false;members[1].score=101;members[2].attacks=11;members[3].warsScored=5;members[4].top5Wars=2;expect(topWarContributors(members).map(m=>m.id)).toEqual([2,3,4,5,6]);expect(topWarContributors(members.slice(0,3))).toHaveLength(2)})
+})
+const values=(hits:number)=>Object.fromEntries(Object.keys(PERSONAL_FIELDS).map(k=>[k,k==='attacking.faction.ranked_war_hits'?hits:0]))
+const player=(id:number,name:string,hits:number,historyScore:number)=>({id,name,factionId:48572,estimate:id*1e6,estimateAt:1800000000,personal:{values:values(hits),retrievedAt:1800000000,sourceAsOf:null},previous:null,changes:{},historyHits:id*10,historyScore,warsScored:2,top5Appearances:1})
+describe('experience roster',()=>{
+ it('separates lifetime and five-war figures and supports sorting/search',()=>{const s={experience:{players:[player(1,'Alpha',5,100),player(2,'Beta',20,50)],progress:{available:2,total:2,fresh:2,pending:0,failed:0},factions:[{id:48572,name:'SCATHE',roster:2,available:2,fresh:2,older:0,partial:0,median:values(12.5),experienceBands:[0,2,0,0,0],unknownExperience:0,extensiveExperience:0}],findings:[],definitions:'definitions'}}as unknown as PrewarSnapshot;const{container}=render(<Experience snapshot={s}/>);expect(container.textContent).toContain('Lifetime Ranked War Hits');expect(container.textContent).toContain('Previous Five Wars');fireEvent.change(screen.getByLabelText('Sort players'),{target:{value:'score'}});expect(container.querySelector('.prewar-candidates summary b')?.textContent).toBe('Alpha [1]');fireEvent.change(screen.getByLabelText('Find player'),{target:{value:'Beta'}});expect(container.querySelectorAll('.prewar-candidates details')).toHaveLength(1);expect(container.textContent).toContain('Lifetime Attacks Won: 0')})
+})
+describe('fixed-size activity profile',()=>{
+ it('shows gaps instead of24 empty rows and includes genuine daily values',()=>{const s={activity:{hours:[{hour:Date.UTC(2026,11,1,18)/1000,homeActive:.5,opponentActive:.2,homeCoverage:1,opponentCoverage:1}],warStartHour:20,windowStart:1800000000,windowEnd:1800010000,days:2,matchedHours:2,profiles:[{utcHour:18,homeActive:.5,opponentActive:.2,difference:.3,days:2,homeCoverage:1,opponentCoverage:1}],daily:[{date:'2026-12-01',hours:1,homeActive:.5,opponentActive:.2,difference:.3,homeCoverage:1,opponentCoverage:1},{date:'2026-12-02',hours:0,homeActive:null,opponentActive:null,difference:null,homeCoverage:null,opponentCoverage:null}],patterns:[],retentionDays:7}}as unknown as PrewarSnapshot;const{container}=render(<Activity snapshot={s}/>);expect(container.querySelectorAll('.prewar-period')).toHaveLength(8);expect(container.querySelectorAll('.prewar-period-gap')).toHaveLength(7);expect(screen.getByText('1 Dec')).toBeInTheDocument();expect(container.querySelector('.prewar-warstart')?.textContent).toContain('18:00–21:00');expect(container.textContent).toContain('50.0%');expect(container.textContent).not.toContain('No matching observations')})
+})

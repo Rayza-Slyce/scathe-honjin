@@ -1,3 +1,4 @@
+import type {PrewarLoader,PrewarSnapshot} from '../leadership/prewar/contract'
 import {
   type FormEvent,
   useEffect,
@@ -94,6 +95,8 @@ type TravelFilter =
 
 
 interface AppShellProps {
+  prewarSnapshotLoader?: ()=>Promise<PrewarSnapshot|null>
+  prewarLoader?: PrewarLoader
   leadershipKey?: () => string
   personalTargets?: PersonalTargetsView
   onRefreshPersonalTargets?: () => void
@@ -421,9 +424,9 @@ function formatEstimatedBattleStats(value: number | null): string {
 function formatBattleStats(
   value: number,
 ): string {
-  return new Intl.NumberFormat(
+  return Number.isFinite(value)?new Intl.NumberFormat(
     'en-GB',
-  ).format(value)
+  ).format(value):'Unknown'
 }
 
 function formatWarStartStatus(
@@ -692,6 +695,8 @@ function TargetCard({
 
 export default function AppShell({
   leadershipKey,
+  prewarLoader,
+  prewarSnapshotLoader,
   personalTargets,
   onRefreshPersonalTargets,
   connection,
@@ -2692,7 +2697,7 @@ export default function AppShell({
           {!leadershipOpen && leadership.verified && <div className="leadership-entry"><button type="button" onClick={() => setLeadershipOpen(true)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/></svg>LEADERSHIP
           </button></div>}
-          {leadershipOpen && leadership.verified ? <Leadership onBack={() => setLeadershipOpen(false)} onDenied={leadership.deny}/> : renderWar()}
+          {leadershipOpen && leadership.verified ? <Leadership prewarSnapshotLoader={prewarSnapshotLoader} prewarLoader={prewarLoader} linkedKey={warBoard?.war&&['active','scheduled'].includes(warBoard.war.status)?`${warBoard.war.warId}:${warBoard.war.enemyFaction.id}`:''} onBack={() => setLeadershipOpen(false)} onDenied={leadership.deny}/> : renderWar()}
           {leadershipOpen && !leadership.verified && leadership.message && <p role="status">{leadership.message}</p>}
         </>}
 

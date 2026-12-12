@@ -1,0 +1,20 @@
+import {afterEach,describe,it,expect,vi} from 'vitest'
+import {cleanup,render,screen,waitFor} from '@testing-library/react'
+import Prewar from '../features/leadership/prewar/Prewar'
+import {loadPrewarInput} from '../features/leadership/prewar/loader'
+import type {HonjinRuntime} from '../app/runtime'
+import type {PrewarInput} from '../features/leadership/prewar/contract'
+import facade from '../worker'
+const context={warId:101,own:{id:48572,name:'SCATHE'},opponent:{id:42,name:'Generic enemy'},start:1800003600,status:'scheduled' as const,observedAt:1800000000}
+afterEach(()=>{cleanup();vi.unstubAllGlobals();vi.restoreAllMocks()})
+describe('Pre-War UI and existing runtime',()=>{
+ it('shows an honest empty state without substituting an old opponent',async()=>{vi.stubGlobal('fetch',vi.fn(async()=>new Response('{}')));render(<Prewar loadInput={async()=>null} linkedKey="" onDenied={()=>{}}/>);await screen.findByText('No current linked opponent');expect(screen.getByRole('button',{name:'Download PDF'})).toBeDisabled()})
+ it('verifies leadership before loading any roster and fails closed',async()=>{const load=vi.fn(),denied=vi.fn();vi.stubGlobal('fetch',vi.fn(async()=>new Response('{}',{status:401})));render(<Prewar loadInput={load} linkedKey="101:42" onDenied={denied}/>);await waitFor(()=>expect(denied).toHaveBeenCalled());expect(load).not.toHaveBeenCalled()})
+ it('never displays a snapshot belonging to a different linked opponent',async()=>{const load=async()=>({context,rosters:[]} as PrewarInput);vi.stubGlobal('fetch',vi.fn(async(url:string)=>new Response(JSON.stringify(url.endsWith('/compare')?{context,opponent:{id:42}}:{}))));render(<Prewar loadInput={load} linkedKey="102:43" onDenied={()=>{}}/>);await screen.findByText(/The linked opponent changed/);expect(screen.getByRole('button',{name:'Download PDF'})).toBeDisabled()})
+ it('reuses the current war, both roster caches and one public BSS runtime batch, omitting personal FF',async()=>{
+  const member=(id:number)=>({id,name:'Synthetic '+id,status:{lastAction:{status:'Offline'},state:'okay'}})
+  const runtime={loadCurrentWar:vi.fn(async()=>({warId:101,ownFaction:{id:48572,name:'SCATHE'},enemyFaction:{id:42,name:'Generic enemy'},status:'scheduled',startsAt:1800003600,observedAt:1800000000})),loadFactionRoster:vi.fn(async(id:number)=>({factionId:id,observedAt:1800000000,members:[member(id+1)]})),loadBattleIntel:vi.fn(async()=>({intel:[{playerId:48573,source:'ffscouter-public-bss',estimatedBattleStats:1e6,updatedAt:1800000000,fairFight:999},{playerId:43,source:'premium',estimatedBattleStats:99e6,updatedAt:1800000000}]}))} as unknown as HonjinRuntime
+  const result=await loadPrewarInput(runtime,7);expect(result?.context.opponent.id).toBe(42);expect(runtime.loadBattleIntel).toHaveBeenCalledTimes(1);expect(result?.rosters[0].members[0].estimate).toBe(1e6);expect(result?.rosters[1].members[0].estimate).toBe(null);expect(JSON.stringify(result)).not.toContain('999');expect(JSON.stringify(result)).not.toContain('fairFight');vi.mocked(runtime.loadBattleIntel).mockRejectedValueOnce(new Error('synthetic provider outage'));expect((await loadPrewarInput(runtime,7))?.bssUnavailable).toBe(true)
+ })
+ it('forwards only new private prewar routes with sufficient bounded body size',async()=>{const service={fetch:vi.fn(async(request:Request)=>new Response(await request.text()))},assets={fetch:vi.fn()};const body=JSON.stringify({context,rosters:[],padding:'x'.repeat(400)});const response=await facade.fetch(new Request('https://app.test/api/leadership/prewar/compare',{method:'POST',body}),{ASSETS:assets,LEADERSHIP:service});expect(response.status).toBe(200);expect(await response.text()).toBe(body);expect(response.headers.get('Cache-Control')).toContain('no-store');expect((await facade.fetch(new Request('https://app.test/api/leadership/prewar/history/refresh',{method:'POST',body:'{}'}),{ASSETS:assets,LEADERSHIP:service})).status).toBe(200);expect((await facade.fetch(new Request('https://app.test/api/leadership/prewar/internal'),{ASSETS:assets,LEADERSHIP:service})).status).toBe(404)})
+})

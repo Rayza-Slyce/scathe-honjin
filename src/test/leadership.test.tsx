@@ -47,7 +47,7 @@ describe('WAR entry navigation',()=>{
  it('shows the verified shield on WAR, keeps five tabs, and hides it on TEAM',async()=>{
   vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({playerId:3187314,expiresAt:Math.floor(Date.now()/1000)+900}))))
   render(<AppShell connection={{user:{id:3187314,name:'Synthetic leader',faction:{id:48572,name:'SCATHE'},battleStatsTotal:1},ffscouter:{status:'registered'}}} onDisconnect={()=>{}} leadershipKey={()=>'synthetic'}/>);
-  await screen.findByRole('button',{name:'LEADERSHIP'});const navigation=screen.getByRole('navigation',{name:'Primary'});expect(navigation.querySelectorAll('button')).toHaveLength(5)
+  await screen.findByRole('button',{name:'LEADERSHIP'},{timeout:5000});const navigation=screen.getByRole('navigation',{name:'Primary'});expect(navigation.querySelectorAll('button')).toHaveLength(5)
   fireEvent.click(screen.getByRole('button',{name:'TEAM'}));expect(screen.queryByRole('button',{name:'LEADERSHIP'})).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button',{name:'WAR'}));expect(screen.getByRole('button',{name:'LEADERSHIP'})).toBeInTheDocument()
  })

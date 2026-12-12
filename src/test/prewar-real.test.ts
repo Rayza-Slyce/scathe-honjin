@@ -1,0 +1,10 @@
+import{describe,it,expect,vi}from'vitest'
+import{loadPrewarInput}from'../features/leadership/prewar/loader'
+import{createHonjinRuntime}from'../app/runtime'
+import type{HonjinRuntime}from'../app/runtime'
+const war={warId:11,ownFaction:{id:48572,name:'Home'},enemyFaction:{id:99,name:'Other'},status:'scheduled',startsAt:Date.now()/1000+86400,observedAt:Math.floor(Date.now()/1000)}
+const report=(id:number,faction=99)=>({id,start:1000-id,end:2000-id,winner:faction,factions:[{id:faction,name:'Other',score:5,attacks:1,members:[{id:1,name:'A',attacks:1,score:5}]},{id:777,name:'Different',score:0,attacks:0,members:[]}]})
+describe('real public-source integration',()=>{
+ it('pages completed history and reuses cached official reports',async()=>{const history=vi.fn(async(faction:number,offset:number)=>offset===0?Array.from({length:20},()=>({id:10,start:100,end:0,factions:[{id:faction}]})):[1,2,3,4,5].map(id=>({id,start:1000-id,end:2000-id,factions:[{id:faction}]})));const fetchReport=vi.fn(async(id:number)=>report(id));const runtime={loadCurrentWar:vi.fn(async()=>war),loadFactionRoster:vi.fn(async(id:number)=>({factionId:id,observedAt:war.observedAt,members:[]})),loadBattleIntel:vi.fn(async()=>({intel:[],observedAt:war.observedAt})),loadRankedWarHistory:history,loadRankedWarReport:fetchReport}as unknown as HonjinRuntime;const result=await loadPrewarInput(runtime,1,{cachedReports:[report(1)]});expect(history.mock.calls.some(c=>c[1]===20)).toBe(true);expect(fetchReport.mock.calls.some(c=>c[0]===1)).toBe(false);expect(result?.officialReports?.some(r=>r.id===1)).toBe(true)})
+ it('caches completed reports through the existing request coordinator',async()=>{const fetcher=vi.fn(async(input:RequestInfo|URL)=>{expect(String(input)).toContain('rankedwarreport');return new Response(JSON.stringify({rankedwarreport:report(1)}))});const runtime=createHonjinRuntime('synthetic0000000',{fetchImpl:fetcher});const one=await runtime.loadRankedWarReport!(1),two=await runtime.loadRankedWarReport!(1);expect(one).toEqual(two);expect(fetcher).toHaveBeenCalledTimes(1);expect(String(fetcher.mock.calls[0]?.[0])).not.toContain('synthetic')})
+})

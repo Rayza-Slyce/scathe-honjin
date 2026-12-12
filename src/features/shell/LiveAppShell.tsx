@@ -1,3 +1,5 @@
+import type {PrewarSnapshot} from '../leadership/prewar/contract'
+import {loadLinkedPrewarInput} from '../leadership/prewar/linked-loader'
 import {
   useCallback,
   useEffect,
@@ -112,6 +114,7 @@ const DEFAULT_LIVE_WAR_EVIDENCE_POLICY:
   }
 
 interface LiveAppShellProps {
+  prewarSnapshotLoader?:()=>Promise<PrewarSnapshot|null>
   leadershipKey?: () => string
   connection: HonjinConnection
   runtime: HonjinRuntime
@@ -183,6 +186,7 @@ function uniquePlayerIds(
 
 export default function LiveAppShell({
   leadershipKey,
+  prewarSnapshotLoader,
   connection,
   runtime,
   onDisconnect,
@@ -2038,8 +2042,13 @@ export default function LiveAppShell({
     warBoard,
   ])
 
+  const prewarLoader=useCallback((signal?:AbortSignal)=>
+    loadLinkedPrewarInput(runtime,connection.user.id,signal),[runtime,connection.user.id])
+
   return (
     <AppShell
+      prewarSnapshotLoader={prewarSnapshotLoader}
+      prewarLoader={prewarLoader}
       leadershipKey={leadershipKey}
       personalTargets={personalTargets}
       onRefreshPersonalTargets={refreshPersonalTargets}

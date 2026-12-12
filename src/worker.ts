@@ -7,7 +7,7 @@ export default {
     if(url.pathname.startsWith('/api/leadership/')) {
       // An explicit public facade: never forward internal collector routes or
       // arbitrary provider URLs/headers into the private service binding.
-      const allowed=/^\/api\/leadership\/(candidate|session|logout|wars(?:\/\d+(?:\/report|\/members\/\d+\/events)?)?)$/.test(url.pathname)
+      const allowed=/^\/api\/leadership\/(candidate|session|logout|prewar\/(?:context(?:\/refresh)?|history(?:\/refresh)?|personal\/refresh|latest|compare|snapshots\/[a-f0-9-]{36}(?:\/report)?)|wars(?:\/\d+(?:\/report|\/members\/\d+\/events)?)?)$/.test(url.pathname)
       if(!allowed)return new Response('Not found',{status:404,headers:privateHeaders})
       if(!env.LEADERSHIP)return new Response('Leadership service unavailable',{status:503,headers:privateHeaders})
       const headers=new Headers()
@@ -16,7 +16,7 @@ export default {
         let body:ArrayBuffer|undefined
         if(!['GET','HEAD'].includes(request.method)&&request.body){
           const reader=request.body.getReader(),chunks:Uint8Array[]=[];let size=0
-          for(;;){const part=await reader.read();if(part.done)break;size+=part.value.length;if(size>256){await reader.cancel();return new Response('Invalid request',{status:400,headers:privateHeaders})}chunks.push(part.value)}
+          for(;;){const part=await reader.read();if(part.done)break;size+=part.value.length;if(size>(url.pathname==='/api/leadership/prewar/compare'?524288:256)){await reader.cancel();return new Response('Invalid request',{status:400,headers:privateHeaders})}chunks.push(part.value)}
           const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}body=bytes.buffer
         }
         const init:RequestInit={method:request.method,headers,body,redirect:'manual'}

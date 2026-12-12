@@ -1,3 +1,5 @@
+import {fetchRankedWarHistory,fetchRankedWarReport,type RankedWarEntry} from '../api/torn/rankedwars'
+import type {PublicWarReport} from '../features/leadership/prewar/contract'
 import {
   normaliseFfScouterBattleIntel,
 } from '../api/ffscouter/normalise'
@@ -62,6 +64,8 @@ const DEFAULT_CURRENT_USER_BATTLE_STATS_CACHE_MS = 15_000
 const FFSCOUTER_BUDGET = 'ffscouter'
 
 export interface HonjinRuntime {
+  loadRankedWarHistory?(factionId:number,offset?:number):Promise<RankedWarEntry[]>
+  loadRankedWarReport?(warId:number):Promise<PublicWarReport>
   loadPersonalTargets?(ownerId: number, priority?: RequestPriority): Promise<PersonalTargetsSnapshot>
   loadCurrentWar(
     ownFactionId: FactionId,
@@ -737,6 +741,8 @@ export function createHonjinRuntime(
   }
 
   return {
+    loadRankedWarHistory: (id,offset=0)=>coordinator.request({key:`torn:faction:${id}:rankedwars:${offset}`,priority:'optional',cacheMs:3600000},()=>fetchRankedWarHistory(id,offset,apiKey,fetchImpl)),
+    loadRankedWarReport: id=>coordinator.request({key:`torn:rankedwarreport:${id}`,priority:'optional',cacheMs:86400000},()=>fetchRankedWarReport(id,apiKey,fetchImpl)),
     loadCurrentWar,
 
     async loadWarBoardSnapshot(

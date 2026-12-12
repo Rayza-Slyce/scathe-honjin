@@ -1,3 +1,5 @@
+import Prewar from './prewar/Prewar'
+import type {PrewarLoader,PrewarSnapshot} from './prewar/contract'
 import {useCallback,useEffect,useMemo,useState} from 'react'
 import {LeadershipDenied,privateJson} from './client'
 import {compareMembers,money,type Member,type Sort,type WarEvent,type WarList,type WarView} from './types'
@@ -5,13 +7,13 @@ import './leadership.css'
 
 const date=(t:number)=>new Date(t*1000).toLocaleString('en-GB',{timeZone:'UTC',dateStyle:'medium',timeStyle:'short'})+' UTC'
 function Stat({label,value}:{label:string;value:string|number}){return <span className="leadership-stat"><small>{label}</small><strong>{value}</strong></span>}
-function MemberCard({member:m,warId,onDenied}:{member:Member;warId:number;onDenied:()=>void}) {
+function MemberCard({member:m,warId,onDenied}:{member:Member;warId:number;onDenied:(error?:LeadershipDenied)=>void}) {
   const [open,setOpen]=useState(false);const [events,setEvents]=useState<WarEvent[]|null>(null);const [error,setError]=useState<string|null>(null)
   useEffect(()=>{
     if(!open)return
     const abort=new AbortController()
     void privateJson<{events:WarEvent[]}>(`wars/${warId}/members/${m.id}/events`,{signal:abort.signal}).then(r=>setEvents(r.events))
-      .catch(e=>{if(abort.signal.aborted)return;if(e instanceof LeadershipDenied)onDenied();else setError('Event evidence is unavailable.')})
+      .catch(e=>{if(abort.signal.aborted)return;if(e instanceof LeadershipDenied)onDenied(e);else setError('Event evidence is unavailable.')})
     return()=>abort.abort()
   },[open,warId,m.id,onDenied])
   return <details className="leadership-member" open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
@@ -38,13 +40,15 @@ function MemberCard({member:m,warId,onDenied}:{member:Member;warId:number;onDeni
     </div>
   </details>
 }
-export default function Leadership({onBack,onDenied}:{onBack:()=>void;onDenied:()=>void}) {
+export default function Leadership({onBack,onDenied,prewarLoader,prewarSnapshotLoader,linkedKey='',initialSection='history'}:{onBack:()=>void;onDenied:(error?:LeadershipDenied)=>void;prewarLoader?:PrewarLoader;prewarSnapshotLoader?:()=>Promise<PrewarSnapshot|null>;linkedKey?:string;initialSection?:'live'|'history'|'prewar'}) {
+  const [section,setSection]=useState(initialSection)
   const [list,setList]=useState<WarList|null>(null);const [selected,setSelected]=useState<number|null>(null)
-  const [loadedView,setView]=useState<WarView|null>(null);const view=loadedView?.war.id===selected?loadedView:null;
+  const currentId=section==='live'?list?.wars.find(w=>w.status==='live')?.war.id??null:selected
+  const [loadedView,setView]=useState<WarView|null>(null);const view=loadedView?.war.id===currentId?loadedView:null;
   const [now,setNow]=useState(()=>Math.floor(Date.now()/1000));
   useEffect(()=>{const timer=setInterval(()=>setNow(Math.floor(Date.now()/1000)),15000);return()=>clearInterval(timer)},[]);const [error,setError]=useState<string|null>(null)
   const [search,setSearch]=useState('');const [sort,setSort]=useState<Sort>('net');const [pdfBusy,setPdfBusy]=useState(false)
-  const failed=useCallback((e:unknown)=>{if(e instanceof LeadershipDenied)onDenied();else setError(e instanceof Error?e.message:'Leadership data unavailable.')},[onDenied])
+  const failed=useCallback((e:unknown)=>{if(e instanceof LeadershipDenied)onDenied(e);else setError(e instanceof Error?e.message:'Leadership data unavailable.')},[onDenied])
   useEffect(()=>{
     const abort=new AbortController();let busy=false
     const load=async()=>{if(busy||document.visibilityState==='hidden')return;busy=true
@@ -53,23 +57,25 @@ export default function Leadership({onBack,onDenied}:{onBack:()=>void;onDenied:(
     void load();const timer=setInterval(()=>void load(),30000);return()=>{abort.abort();clearInterval(timer)}
   },[failed])
   useEffect(()=>{
-    if(selected===null)return
+    if(currentId===null)return
     const abort=new AbortController();let busy=false
     const load=async()=>{if(busy||document.visibilityState==='hidden')return;busy=true
-      try{const r=await privateJson<WarView>(`wars/${selected}`,{signal:abort.signal});if(!abort.signal.aborted){setView(r);setError(null)}}
+      try{const r=await privateJson<WarView>(`wars/${currentId}`,{signal:abort.signal});if(!abort.signal.aborted){setView(r);setError(null)}}
       catch(e){if(!abort.signal.aborted)failed(e)}finally{busy=false}}
     void load();const timer=setInterval(()=>void load(),30000);return()=>{abort.abort();clearInterval(timer)}
-  },[selected,failed])
+  },[currentId,failed])
   const members=useMemo(()=>view?.metrics?.members.filter(m=>(m.name+' '+m.id).toLowerCase().includes(search.toLowerCase())).toSorted((a,b)=>compareMembers(sort,a,b))??[],[view,search,sort])
   const download=async()=>{if(!view?.reportReady||pdfBusy)return;setPdfBusy(true)
     try{const report=await privateJson<WarView>(`wars/${view.war.id}/report`);const {downloadWarPdf}=await import('./pdf');await downloadWarPdf(report)}catch(e){failed(e)}finally{setPdfBusy(false)}}
   const age=view?.lastCollectedAt?Math.max(0,now-view.lastCollectedAt):null
   return <section className="leadership" aria-label="Leadership war analytics">
     <header className="leadership-heading"><button type="button" onClick={onBack}>← WAR</button><div><small>SCATHE · PRIVATE</small><h1>LEADERSHIP</h1></div></header>
+    <nav className="leadership-sections" aria-label="Leadership sections">{(['live','history','prewar'] as const).map(id=><button key={id} aria-pressed={section===id} onClick={()=>setSection(id)}>{id==='live'?'Live War':id==='history'?'War History':'Pre-War Intelligence'}</button>)}</nav>
+    {section==='prewar'?<Prewar key={linkedKey} loadInput={prewarLoader} loadSnapshot={prewarSnapshotLoader} linkedKey={linkedKey} onDenied={onDenied}/>:section==='live'&&!list?.wars.some(w=>w.status==='live')?<p>No active collected war. War History and Pre-War Intelligence remain available.</p>:<>
     {error&&<p className="leadership-warning" role="status">{error}</p>}
-    <label className="leadership-history">War history<select value={selected??''} onChange={e=>setSelected(Number(e.target.value))}>
+    {section==='history'&&<label className="leadership-history">War history<select aria-label="War history" value={selected??''} onChange={e=>setSelected(Number(e.target.value))}>
       {!list?.wars.length&&<option value="">No collected wars</option>}{list?.wars.map(w=><option key={w.war.id} value={w.war.id}>{w.war.away.name} · {date(w.war.start)} · {w.status}</option>)}
-    </select></label>
+    </select></label>}
     {!list&&<p>Checking private war history…</p>}{list&&!list.wars.length&&<p>No war records are available yet.</p>}
     {list?.collector?.status&&<p className="leadership-note">Collector: {list.collector.status}</p>}
     {view&&<>
@@ -90,6 +96,7 @@ export default function Leadership({onBack,onDenied}:{onBack:()=>void;onDenied:(
       <p className="leadership-note">{members.length} members · Friendly Protection is separate from enemy defeats. Known and anonymous defeats are included without judging avoidability.</p>
       <div className="leadership-members">{members.map(m=><MemberCard key={`${view.war.id}:${m.id}`} member={m} warId={view.war.id} onDenied={onDenied}/>)}</div>
       {!view.metrics&&<p>Attack coverage is still being collected. No performance figures have been fabricated.</p>}
+    </>}
     </>}
   </section>
 }
